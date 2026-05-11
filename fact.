@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factura PDF</title>
+
+  <!-- Librería jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 30px;
+    }
+
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 700px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+    }
+
+    table th, table td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 15px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .btn-add {
+      background: #28a745;
+    }
+
+    .btn-add:hover {
+      background: #1f7d34;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Generador de Factura PDF</h2>
+
+  <label>Nombre del Cliente</label>
+  <input type="text" id="nombre">
+
+  <label>Fecha</label>
+  <input type="date" id="fecha">
+
+  <label>Número de Factura</label>
+  <input type="text" id="factura">
+
+  <h3>Productos</h3>
+
+  <table id="tablaProductos">
+    <thead>
+      <tr>
+        <th>Descripción</th>
+        <th>Cantidad</th>
+        <th>Precio</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="text" class="descripcion"></td>
+        <td><input type="number" class="cantidad"></td>
+        <td><input type="number" class="precio" step="0.01"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <button class="btn-add" onclick="agregarFila()">Agregar Producto</button>
+  <button onclick="generarPDF()">Generar PDF</button>
+</div>
+
+<script>
+  function agregarFila() {
+    const tabla = document.querySelector("#tablaProductos tbody");
+
+    const fila = document.createElement("tr");
+
+    fila.innerHTML = `
+      <td><input type="text" class="descripcion"></td>
+      <td><input type="number" class="cantidad"></td>
+      <td><input type="number" class="precio" step="0.01"></td>
+    `;
+
+    tabla.appendChild(fila);
+  }
+
+  async function generarPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    // Datos generales
+    const nombre = document.getElementById("nombre").value;
+    const fecha = document.getElementById("fecha").value;
+    const factura = document.getElementById("factura").value;
+
+    doc.setFontSize(18);
+    doc.text("FACTURA", 90, 20);
+
+    doc.setFontSize(12);
+    doc.text(`Cliente: ${nombre}`, 20, 40);
+    doc.text(`Fecha: ${fecha}`, 20, 50);
+    doc.text(`Factura #: ${factura}`, 20, 60);
+
+    // Encabezado tabla
+    let y = 80;
+
+    doc.text("Descripción", 20, y);
+    doc.text("Cantidad", 110, y);
+    doc.text("Precio", 150, y);
+
+    y += 10;
+
+    // Productos
+    const descripciones = document.querySelectorAll(".descripcion");
+    const cantidades = document.querySelectorAll(".cantidad");
+    const precios = document.querySelectorAll(".precio");
+
+    let total = 0;
+
+    for (let i = 0; i < descripciones.length; i++) {
+      const desc = descripciones[i].value;
+      const cant = parseFloat(cantidades[i].value) || 0;
+      const precio = parseFloat(precios[i].value) || 0;
+
+      const subtotal = cant * precio;
+      total += subtotal;
+
+      doc.text(desc, 20, y);
+      doc.text(cant.toString(), 110, y);
+      doc.text(`$${precio.toFixed(2)}`, 150, y);
+
+      y += 10;
+    }
+
+    // Total
+    y += 10;
+    doc.setFontSize(14);
+    doc.text(`TOTAL: $${total.toFixed(2)}`, 140, y);
+
+    // Descargar PDF
+    doc.save(`Factura_${factura}.pdf`);
+  }
+</script>
+
+</body>
+</html>
